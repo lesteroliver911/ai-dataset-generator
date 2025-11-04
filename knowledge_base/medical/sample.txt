@@ -1,1 +1,258 @@
+# Medical Compliance Standard Operating Procedures
 
+## Section 1: Patient Safety Protocols
+
+### 1.1 Hand Hygiene Requirements
+All healthcare personnel must perform hand hygiene:
+- Before patient contact
+- Before aseptic tasks
+- After body fluid exposure risk
+- After patient contact
+- After contact with patient surroundings
+
+Hand hygiene must be performed using either:
+- Alcohol-based hand rub (60-95% alcohol) for 20-30 seconds
+- Soap and water for at least 40-60 seconds
+
+### 1.2 Personal Protective Equipment (PPE)
+PPE must be worn based on the anticipated exposure:
+- Gloves: For any patient contact or contact with potentially infectious materials
+- Gowns: When clothing may become contaminated
+- Masks: For respiratory protection during aerosol-generating procedures
+- Eye protection: When splashes or sprays are anticipated
+
+All PPE must be removed before leaving the patient care area.
+
+## Section 2: Medication Administration
+
+### 2.1 Five Rights of Medication Administration
+Before administering any medication, verify:
+1. Right patient - Use two patient identifiers
+2. Right medication - Verify medication name against order
+3. Right dose - Calculate and verify dosage
+4. Right route - Confirm administration route
+5. Right time - Administer within scheduled time window (±30 minutes)
+
+### 2.2 High-Risk Medications
+Special precautions required for:
+- Insulin and oral hypoglycemics
+- Anticoagulants (heparin, warfarin)
+- Opioids and sedatives
+- Chemotherapy agents
+
+High-risk medications require independent double-check by two licensed practitioners.
+
+### 2.3 Medication Storage
+- Refrigerated medications: Store at 2-8°C (36-46°F)
+- Controlled substances: Must be stored in locked, secure area
+- Look-alike/sound-alike medications: Store separately with clear labels
+- Expired medications: Remove immediately from stock
+
+## Section 3: Infection Control
+
+### 3.1 Standard Precautions
+Apply to all patients regardless of diagnosis:
+- Hand hygiene before and after patient contact
+- Use of PPE based on anticipated exposure
+- Safe injection practices
+- Safe handling of contaminated equipment
+- Respiratory hygiene/cough etiquette
+
+### 3.2 Transmission-Based Precautions
+
+**Contact Precautions:**
+- Required for: MRSA, VRE, C. difficile, scabies
+- Private room or cohort patients
+- Dedicated equipment
+- Gown and gloves for all patient contact
+
+**Droplet Precautions:**
+- Required for: Influenza, pertussis, meningitis
+- Private room or maintain 3-foot separation
+- Surgical mask for patient care
+- Patient mask during transport
+
+**Airborne Precautions:**
+- Required for: Tuberculosis, measles, varicella
+- Airborne infection isolation room (negative pressure)
+- N95 respirator for all room entry
+- Minimize patient transport
+
+### 3.3 Environmental Cleaning
+- Patient rooms: Clean daily and when visibly soiled
+- High-touch surfaces: Clean at least twice daily
+- Spills: Clean immediately with appropriate disinfectant
+- Terminal cleaning: After patient discharge, before new admission
+
+Approved disinfectants:
+- Quaternary ammonium compounds for general cleaning
+- Bleach solution (1:10 dilution) for C. difficile and blood spills
+- EPA-registered hospital disinfectants for all other pathogens
+
+## Section 4: Patient Identification
+
+### 4.1 Patient Identification Requirements
+Use at least two patient identifiers before:
+- Administering medications or blood products
+- Performing procedures
+- Collecting specimens
+- Providing treatments
+
+Acceptable identifiers:
+- Full name (first and last)
+- Date of birth
+- Medical record number
+
+Never use room number as an identifier.
+
+### 4.2 Wristband Requirements
+All patients must have identification wristband:
+- Attached to patient at admission
+- Contains minimum two identifiers
+- Legible and intact
+- Replace immediately if removed or damaged
+
+## Section 5: Fall Prevention
+
+### 5.1 Fall Risk Assessment
+Assess all patients for fall risk:
+- On admission
+- After change in condition
+- After fall
+- At transfer to different unit
+
+Risk factors include:
+- History of falls
+- Altered mental status
+- Mobility impairment
+- Age >65 years
+- Certain medications (sedatives, antihypertensives)
+
+### 5.2 Fall Prevention Interventions
+For patients at risk:
+- Place bed in low position
+- Keep call bell within reach
+- Ensure adequate lighting
+- Keep floor free of clutter
+- Use non-slip footwear
+- Implement toileting schedule
+- Consider bed alarm or sitter
+
+## Section 6: Documentation Requirements
+
+### 6.1 Medical Record Documentation
+All documentation must be:
+- Timely (completed within 24 hours)
+- Accurate and factual
+- Complete (who, what, when, where, how)
+- Legible (if handwritten)
+- Dated and timed
+- Signed with credentials
+
+### 6.2 Prohibited Documentation Practices
+Do not:
+- Use unapproved abbreviations
+- Leave blank spaces in documentation
+- Document in advance of care
+- Alter or obliterate previous entries
+- Use correction fluid
+
+Corrections must be made by:
+- Single line through error
+- Write "error" or "mistaken entry"
+- Initial and date the correction
+- Document correct information
+
+## Section 7: Emergency Response
+
+### 7.1 Code Blue - Cardiac Arrest
+Upon discovering unresponsive patient:
+1. Check for responsiveness and breathing
+2. Call for help/activate code blue
+3. Begin CPR if no pulse (30 compressions:2 breaths)
+4. Continue until code team arrives
+5. Follow ACLS protocols
+
+### 7.2 Code Red - Fire Emergency
+Remember RACE:
+- R: Rescue patients in immediate danger
+- A: Alarm - activate fire alarm
+- C: Confine fire - close doors
+- E: Extinguish or Evacuate
+
+Fire extinguisher use - PASS:
+- P: Pull pin
+- A: Aim at base of fire
+- S: Squeeze handle
+- S: Sweep side to side
+
+## Section 8: Specimen Collection
+
+### 8.1 General Specimen Requirements
+- Verify physician order
+- Confirm patient identity
+- Use appropriate collection container
+- Label at point of collection (two identifiers)
+- Transport within specified timeframe
+- Maintain proper temperature
+
+### 8.2 Blood Culture Collection
+To minimize contamination:
+- Clean venipuncture site for 30 seconds
+- Use chlorhexidine or alcohol prep
+- Allow site to dry completely
+- Do not palpate site after cleaning
+- Clean culture bottle tops
+- Collect aerobic bottle first
+- Minimum 10mL per bottle for adults
+
+## Section 9: Pressure Injury Prevention
+
+### 9.1 Risk Assessment
+Assess risk using Braden Scale:
+- On admission
+- Daily for hospitalized patients
+- With significant change in condition
+
+Risk factors:
+- Immobility
+- Malnutrition
+- Incontinence
+- Altered mental status
+- Advanced age
+
+### 9.2 Prevention Interventions
+For at-risk patients:
+- Reposition every 2 hours
+- Use pressure redistribution surfaces
+- Keep skin clean and dry
+- Optimize nutrition and hydration
+- Minimize friction and shear
+- Protect heels from pressure
+
+## Section 10: Restraint Use
+
+### 10.1 Restraint Criteria
+Use only when:
+- Patient poses immediate danger to self or others
+- Less restrictive methods have failed
+- Physician order obtained within 1 hour
+
+Types of restraints:
+- Physical restraints: Limit movement
+- Chemical restraints: Sedating medications
+
+### 10.2 Monitoring Requirements
+For restrained patients:
+- Assess every 15 minutes
+- Release and reposition every 2 hours
+- Offer food, fluids, toileting
+- Document assessment and interventions
+- Obtain new order every 24 hours
+- Discontinue as soon as safe
+
+---
+
+**Effective Date:** January 1, 2025
+**Review Date:** January 1, 2026
+**Approved by:** Medical Compliance Committee

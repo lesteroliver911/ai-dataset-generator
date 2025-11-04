@@ -70,14 +70,14 @@ class KnowledgeBaseProcessor:
         # Remove excessive whitespace
         text = re.sub(r'\n\s*\n', '\n\n', text)
         text = re.sub(r' +', ' ', text)
-        
+
         # Fix common OCR issues
         text = text.replace('ﬁ', 'fi')
         text = text.replace('ﬂ', 'fl')
-        text = text.replace(''', "'")
-        text = text.replace('"', '"')
-        text = text.replace('"', '"')
-        
+        text = text.replace('\u2019', "'")  # Right single quotation mark
+        text = text.replace('\u201c', '"')  # Left double quotation mark
+        text = text.replace('\u201d', '"')  # Right double quotation mark
+
         return text.strip()
     
     def process_pdf_directory(self, pdf_dir: str, output_subdir: str = "pdf_extracts") -> List[str]:

@@ -11,12 +11,14 @@ def example_medical_compliance():
     """Example: Medical compliance dataset generation"""
     print("🏥 Example 1: Medical Compliance Dataset")
     print("=" * 50)
-    
+
     # Use pre-built medical template
     config = ConfigTemplates.medical_compliance()
-    
-    # Customize for this example
-    config.knowledge_sources = ["../knowledge_base/medical/"]
+
+    # Customize for this example - use absolute path
+    from pathlib import Path
+    base_dir = Path(__file__).parent.parent
+    config.knowledge_sources = [str(base_dir / "knowledge_base" / "medical")]
     config.num_scenarios = 5  # Small number for demo
     config.output_prefix = "medical_demo"
     
@@ -41,22 +43,24 @@ def example_custom_domain():
     """Example: Custom domain configuration"""
     print("\n🛠️ Example 2: Custom Domain (Quality Assurance)")
     print("=" * 50)
-    
-    # Create custom configuration
+
+    # Create custom configuration with absolute path
+    from pathlib import Path
+    base_dir = Path(__file__).parent.parent
     config = DatasetConfig(
         domain_name="Quality Assurance",
         expert_role="QA Expert",
         task_description="quality assurance assessment based on standards and procedures",
-        knowledge_sources=["../knowledge_base/qa/"],
+        knowledge_sources=[str(base_dir / "knowledge_base" / "qa")],
         num_scenarios=3,
         output_prefix="qa_demo",
-        
+
         # Custom prompts
-        system_prompt_template="""You are an expert Quality Assurance specialist with deep knowledge of 
-        QA standards, testing procedures, and quality control processes. Provide detailed assessments 
+        system_prompt_template="""You are an expert Quality Assurance specialist with deep knowledge of
+        QA standards, testing procedures, and quality control processes. Provide detailed assessments
         based on industry standards and best practices.""",
-        
-        user_query_template="""Based on QA standards and procedures, what is your quality assessment 
+
+        user_query_template="""Based on QA standards and procedures, what is your quality assessment
         of this scenario? Provide recommendations and cite specific standards."""
     )
     

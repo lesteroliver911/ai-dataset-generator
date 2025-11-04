@@ -17,8 +17,8 @@ numpy>=1.24.0
 python-dotenv>=1.0.0
 
 # File handling and utilities
-pathlib
 typing_extensions>=4.7.0
+tenacity>=8.2.0  # For retry logic
 
 # Optional: Enhanced text processing
 nltk>=3.8

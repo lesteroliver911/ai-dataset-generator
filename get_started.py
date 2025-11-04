@@ -143,7 +143,7 @@ def main():
         print("• Review examples/ directory for guidance")
     
     print("\n📚 Documentation: README.md")
-    print("💬 Issues: https://github.com/yourusername/ai-dataset-generator/issues")
+    print("💬 Issues: https://github.com/CZJindrich/ai-dataset-generator/issues")
 
 if __name__ == "__main__":
     main()

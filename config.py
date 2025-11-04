@@ -19,7 +19,7 @@ class DatasetConfig:
     
     # Knowledge base configuration
     knowledge_sources: List[str] = None  # Will be set in __post_init__
-    knowledge_type: str = "markdown"  # 'markdown', 'pdf', or 'text'
+    knowledge_type: str = "auto"  # 'auto', 'markdown', 'pdf', or 'text'
     chunk_size: int = 1000
     chunk_overlap: int = 100
     
