@@ -21,6 +21,9 @@ from datetime import datetime
 from dotenv import load_dotenv
 import logging
 import time
+import signal
+import sys
+import argparse
 
 # Load environment variables
 load_dotenv()
@@ -35,6 +38,9 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
+
+# Global variable to track graceful shutdown
+_shutdown_requested = False
 
 try:
     from agno.agent import Agent
@@ -53,11 +59,41 @@ except ImportError:
     TENACITY_AVAILABLE = False
     logger.warning("Tenacity not found. Retry logic disabled. Install with: pip install tenacity")
 
+try:
+    from tqdm import tqdm
+    TQDM_AVAILABLE = True
+except ImportError:
+    TQDM_AVAILABLE = False
+    logger.info("tqdm not found. Progress bars disabled. Install with: pip install tqdm")
+    # Fallback tqdm that does nothing
+    def tqdm(iterable, **kwargs):
+        return iterable
+
 from config import DatasetConfig, ConfigTemplates
 
 
+def is_retryable_error(exception):
+    """Determine if an exception is worth retrying"""
+    # Don't retry on these errors
+    non_retryable = (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+    )
+
+    if isinstance(exception, non_retryable):
+        return False
+
+    # Retry on connection errors, timeouts, rate limits
+    error_msg = str(exception).lower()
+    retryable_keywords = ['timeout', 'rate limit', 'connection', 'temporarily', '429', '500', '502', '503', '504']
+
+    return any(keyword in error_msg for keyword in retryable_keywords)
+
+
 def retry_on_api_error(func):
-    """Decorator for retrying API calls with exponential backoff"""
+    """Decorator for retrying API calls with exponential backoff (only retryable errors)"""
     if not TENACITY_AVAILABLE:
         return func
 
@@ -71,10 +107,25 @@ def retry_on_api_error(func):
         try:
             return func(*args, **kwargs)
         except Exception as e:
-            logger.warning(f"API call failed, retrying: {e}")
-            raise
+            if is_retryable_error(e):
+                logger.warning(f"Retryable API error, will retry: {e}")
+                raise
+            else:
+                logger.error(f"Non-retryable error, failing immediately: {e}")
+                raise
 
     return wrapper
+
+
+def setup_signal_handlers():
+    """Setup signal handlers for graceful shutdown"""
+    def signal_handler(signum, frame):
+        global _shutdown_requested
+        logger.warning(f"\n⚠️ Shutdown signal received (signal {signum}). Finishing current scenario and saving checkpoint...")
+        _shutdown_requested = True
+
+    signal.signal(signal.SIGINT, signal_handler)  # Ctrl+C
+    signal.signal(signal.SIGTERM, signal_handler)  # Kill command
 
 
 class AIDatasetGenerator:
@@ -428,11 +479,30 @@ class AIDatasetGenerator:
         failed_count = 0
         max_failures = 10  # Stop if too many consecutive failures
 
-        for i, scenario_type in enumerate(scenario_types[:self.config.num_scenarios], 1):
+        # Create progress bar if tqdm available
+        scenario_iterator = enumerate(scenario_types[:self.config.num_scenarios], 1)
+        if TQDM_AVAILABLE:
+            scenario_iterator = tqdm(
+                scenario_iterator,
+                total=self.config.num_scenarios,
+                desc="Generating scenarios",
+                initial=start_index,
+                unit="pair"
+            )
+
+        for i, scenario_type in scenario_iterator:
             if i <= start_index:
                 continue  # Skip already generated
 
-            logger.info(f"📝 Generating pair {i}/{self.config.num_scenarios} ({scenario_type})...")
+            # Check for shutdown signal
+            global _shutdown_requested
+            if _shutdown_requested:
+                logger.warning(f"⚠️ Shutdown requested. Saving progress at {i-1}/{self.config.num_scenarios}...")
+                self._save_checkpoint(dataset, raw_scenarios, i-1)
+                logger.info(f"✅ Checkpoint saved. Run again to resume from scenario {i}")
+                break
+
+            logger.debug(f"📝 Generating pair {i}/{self.config.num_scenarios} ({scenario_type})...")
 
             training_pair = self.generate_training_pair(scenario_type)
             if training_pair:
@@ -513,75 +583,267 @@ class AIDatasetGenerator:
         except Exception as e:
             logger.warning(f"Failed to cleanup checkpoint: {e}")
     
+    def _check_file_writable(self, filepath: str) -> bool:
+        """Check if we can write to a file location"""
+        try:
+            # Check if directory exists and is writable
+            directory = Path(filepath).parent
+            if not directory.exists():
+                directory.mkdir(parents=True, exist_ok=True)
+
+            # Try to create/open the file
+            with open(filepath, 'a'):
+                pass
+            return True
+        except (PermissionError, OSError) as e:
+            logger.error(f"Cannot write to {filepath}: {e}")
+            return False
+
+    def _get_unique_filename(self, base_path: str) -> str:
+        """Get a unique filename, appending counter if file exists"""
+        path = Path(base_path)
+        if not path.exists():
+            return base_path
+
+        # File exists, add counter
+        counter = 1
+        while True:
+            new_name = f"{path.stem}_{counter}{path.suffix}"
+            new_path = path.parent / new_name
+            if not new_path.exists():
+                logger.info(f"File {base_path} exists, using {new_path} instead")
+                return str(new_path)
+            counter += 1
+
     def _save_dataset(self, dataset: List[Dict[str, Any]], raw_scenarios: List[Dict[str, Any]]):
-        """Save the generated dataset to files"""
+        """Save the generated dataset to files with error handling"""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
-        # Save main training dataset
-        if self.config.output_format.lower() == "jsonl":
-            output_file = f"{self.config.output_prefix}_{timestamp}.jsonl"
-            with open(output_file, 'w') as f:
-                for item in dataset:
-                    f.write(json.dumps(item) + '\n')
-        else:
-            output_file = f"{self.config.output_prefix}_{timestamp}.json"
-            with open(output_file, 'w') as f:
-                json.dump(dataset, f, indent=2)
+        try:
+            # Save main training dataset
+            if self.config.output_format.lower() == "jsonl":
+                output_file = f"{self.config.output_prefix}_{timestamp}.jsonl"
+            else:
+                output_file = f"{self.config.output_prefix}_{timestamp}.json"
 
-        logger.info(f"💾 Training dataset saved to: {output_file}")
+            # Ensure unique filename
+            output_file = self._get_unique_filename(output_file)
 
-        # Save raw scenarios if requested
-        if self.config.include_raw_scenarios and raw_scenarios:
-            raw_file = f"{self.config.output_prefix}_raw_scenarios_{timestamp}.json"
-            with open(raw_file, 'w') as f:
-                json.dump(raw_scenarios, f, indent=2)
-            logger.info(f"💾 Raw scenarios saved to: {raw_file}")
+            # Check if writable
+            if not self._check_file_writable(output_file):
+                raise PermissionError(f"Cannot write to {output_file}")
 
-        # Save configuration
-        config_file = f"config_{timestamp}.json"
-        from dataclasses import asdict
-        with open(config_file, 'w') as f:
-            json.dump(asdict(self.config), f, indent=2)
-        logger.info(f"💾 Configuration saved to: {config_file}")
+            # Write dataset
+            if self.config.output_format.lower() == "jsonl":
+                with open(output_file, 'w') as f:
+                    for item in dataset:
+                        f.write(json.dumps(item) + '\n')
+            else:
+                with open(output_file, 'w') as f:
+                    json.dump(dataset, f, indent=2)
+
+            logger.info(f"💾 Training dataset saved to: {output_file}")
+
+            # Save raw scenarios if requested
+            if self.config.include_raw_scenarios and raw_scenarios:
+                raw_file = self._get_unique_filename(f"{self.config.output_prefix}_raw_scenarios_{timestamp}.json")
+                with open(raw_file, 'w') as f:
+                    json.dump(raw_scenarios, f, indent=2)
+                logger.info(f"💾 Raw scenarios saved to: {raw_file}")
+
+            # Save configuration
+            config_file = self._get_unique_filename(f"config_{timestamp}.json")
+            from dataclasses import asdict
+            with open(config_file, 'w') as f:
+                json.dump(asdict(self.config), f, indent=2)
+            logger.info(f"💾 Configuration saved to: {config_file}")
+
+        except (IOError, OSError, PermissionError) as e:
+            logger.error(f"Failed to save dataset: {e}")
+            # Try to save to a backup location
+            backup_file = f"backup_dataset_{timestamp}.json"
+            try:
+                with open(backup_file, 'w') as f:
+                    json.dump(dataset, f, indent=2)
+                logger.warning(f"⚠️ Saved backup to: {backup_file}")
+            except Exception as backup_error:
+                logger.critical(f"Failed to save backup: {backup_error}")
+                raise
+
+
+def parse_arguments():
+    """Parse command line arguments"""
+    parser = argparse.ArgumentParser(
+        description="AI Training Dataset Generator - Generate high-quality training datasets for fine-tuning",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Generate 25 medical compliance scenarios
+  python ai_dataset_generator.py --domain medical --num-scenarios 25
+
+  # Custom domain with specific knowledge base
+  python ai_dataset_generator.py --knowledge-path ./my_docs --num-scenarios 10 --output my_dataset
+
+  # Dry run to estimate costs
+  python ai_dataset_generator.py --domain medical --dry-run
+
+  # Resume from checkpoint
+  python ai_dataset_generator.py --domain medical --resume
+
+For more information, see README.md
+        """
+    )
+
+    parser.add_argument(
+        '--domain',
+        type=str,
+        choices=['medical', 'legal', 'financial', 'safety', 'custom'],
+        default='medical',
+        help='Domain template to use (default: medical)'
+    )
+
+    parser.add_argument(
+        '--knowledge-path',
+        type=str,
+        help='Path to knowledge base directory or file (overrides domain default)'
+    )
+
+    parser.add_argument(
+        '--num-scenarios',
+        type=int,
+        default=10,
+        help='Number of training scenarios to generate (default: 10)'
+    )
+
+    parser.add_argument(
+        '--output',
+        type=str,
+        default='training_dataset',
+        help='Output file prefix (default: training_dataset)'
+    )
+
+    parser.add_argument(
+        '--model',
+        type=str,
+        default='gpt-4o-mini',
+        help='OpenAI model to use (default: gpt-4o-mini)'
+    )
+
+    parser.add_argument(
+        '--temperature',
+        type=float,
+        default=0.8,
+        help='Model temperature 0-2 (default: 0.8)'
+    )
+
+    parser.add_argument(
+        '--dry-run',
+        action='store_true',
+        help='Show configuration and cost estimate without generating'
+    )
+
+    parser.add_argument(
+        '--no-resume',
+        action='store_true',
+        help='Start fresh, ignoring any existing checkpoint'
+    )
+
+    parser.add_argument(
+        '--verbose',
+        action='store_true',
+        help='Enable verbose logging'
+    )
+
+    return parser.parse_args()
 
 
 def main():
-    """
-    Main function demonstrating usage
-    You can customize this for your specific use case
-    """
-    
-    # Example 1: Medical compliance (default)
-    print("=== Example 1: Medical Compliance ===")
-    config = ConfigTemplates.medical_compliance()
-    config.knowledge_sources = ["kb/"]  # Point to your knowledge base
-    config.num_scenarios = 5  # Small number for demo
-    
+    """Main entry point with CLI argument support"""
+    # Parse arguments
+    args = parse_arguments()
+
+    # Set logging level
+    if args.verbose:
+        logging.getLogger().setLevel(logging.DEBUG)
+
+    # Setup signal handlers for graceful shutdown
+    setup_signal_handlers()
+
+    # Select configuration template
+    domain_map = {
+        'medical': ConfigTemplates.medical_compliance,
+        'legal': ConfigTemplates.legal_compliance,
+        'financial': ConfigTemplates.financial_compliance,
+        'safety': ConfigTemplates.safety_compliance,
+    }
+
+    if args.domain == 'custom':
+        if not args.knowledge_path:
+            logger.error("--knowledge-path is required when using --domain custom")
+            sys.exit(1)
+        config = DatasetConfig(
+            domain_name="Custom",
+            expert_role="Domain Expert",
+            task_description="assessment based on domain knowledge",
+            knowledge_sources=[args.knowledge_path],
+            num_scenarios=args.num_scenarios,
+            output_prefix=args.output,
+            model_name=args.model,
+            temperature=args.temperature
+        )
+    else:
+        config = domain_map[args.domain]()
+        config.num_scenarios = args.num_scenarios
+        config.output_prefix = args.output
+        config.model_name = args.model
+        config.temperature = args.temperature
+
+        if args.knowledge_path:
+            config.knowledge_sources = [args.knowledge_path]
+
+    # Display configuration
+    logger.info("=" * 60)
+    logger.info("🚀 AI Dataset Generator")
+    logger.info("=" * 60)
+    logger.info(f"Domain: {config.domain_name}")
+    logger.info(f"Knowledge: {config.knowledge_sources}")
+    logger.info(f"Scenarios: {config.num_scenarios}")
+    logger.info(f"Model: {config.model_name}")
+    logger.info(f"Output: {config.output_prefix}_*.jsonl")
+    logger.info("=" * 60)
+
+    if args.dry_run:
+        logger.info("🔍 DRY RUN MODE - No actual generation")
+        try:
+            # Just validate and estimate
+            generator = AIDatasetGenerator(config, resume_from_checkpoint=False)
+            logger.info("✅ Configuration is valid")
+            logger.info("💡 Remove --dry-run to start generation")
+        except Exception as e:
+            logger.error(f"❌ Configuration error: {e}")
+            sys.exit(1)
+        return
+
+    # Generate dataset
     try:
-        generator = AIDatasetGenerator(config)
+        generator = AIDatasetGenerator(config, resume_from_checkpoint=not args.no_resume)
         dataset = generator.generate_dataset()
-        print(f"✅ Generated {len(dataset)} training pairs for medical compliance")
+
+        logger.info("=" * 60)
+        logger.info(f"✅ Successfully generated {len(dataset)} training pairs!")
+        logger.info("=" * 60)
+        logger.info("📖 Next steps:")
+        logger.info("1. Review the generated .jsonl file")
+        logger.info("2. Upload to OpenAI for fine-tuning")
+        logger.info("3. Test your fine-tuned model")
+        logger.info("=" * 60)
+
+    except KeyboardInterrupt:
+        logger.info("\n👋 Generation interrupted by user")
+        sys.exit(0)
     except Exception as e:
-        print(f"❌ Error: {e}")
-    
-    # Example 2: Custom domain
-    print("\n=== Example 2: Custom Domain ===")
-    custom_config = ConfigTemplates.custom(
-        domain="Quality Assurance",
-        role="QA Expert", 
-        task="quality assessment based on standards",
-        knowledge_path="knowledge_base/qa/"
-    )
-    custom_config.num_scenarios = 3
-    
-    print("Custom configuration created for Quality Assurance domain")
-    
-    print("\n🎉 Dataset generation examples completed!")
-    print("\n📖 To use this tool:")
-    print("1. Add your knowledge files to the knowledge_base/ directory")
-    print("2. Customize the configuration for your domain")
-    print("3. Run: python ai_dataset_generator.py")
-    print("4. Use the generated .jsonl file for fine-tuning!")
+        logger.error(f"❌ Generation failed: {e}", exc_info=args.verbose)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

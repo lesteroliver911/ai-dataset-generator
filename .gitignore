@@ -173,9 +173,29 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
-# Cursor  
-#  Cursor is an AI-powered code editor.`.cursorignore` specifies files/directories to 
+# Cursor
+#  Cursor is an AI-powered code editor.`.cursorignore` specifies files/directories to
 #  exclude from AI features like autocomplete and code analysis. Recommended for sensitive data
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+
+# AI Dataset Generator specific
+# Generated datasets
+*.jsonl
+training_dataset_*.json
+*_raw_scenarios_*.json
+medical_demo_*
+qa_demo_*
+config_*.json
+
+# Checkpoints and logs
+checkpoint_*.json
+dataset_generator.log
+*.log
+
+# Knowledge base (user-specific, should not be committed)
+# Uncomment if you don't want to version control your knowledge base
+# knowledge_base/**/*.pdf
+# knowledge_base/**/*.txt
+# knowledge_base/**/*.md

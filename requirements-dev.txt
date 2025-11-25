@@ -1,0 +1,27 @@
+# Development and Testing Dependencies
+
+# Include production dependencies
+-r requirements.txt
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+
+# Code quality
+black>=23.0.0
+flake8>=6.0.0
+isort>=5.12.0
+mypy>=1.4.0
+
+# Documentation
+mkdocs>=1.5.0
+mkdocs-material>=9.0.0
+mkdocstrings[python]>=0.22.0
+
+# Development tools
+ipython>=8.14.0
+ipdb>=0.13.13
+
+# Type stubs
+types-tqdm>=4.66.0

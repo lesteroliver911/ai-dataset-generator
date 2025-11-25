@@ -42,18 +42,57 @@ class DatasetConfig:
     output_prefix: str = "training_dataset"
     
     def __post_init__(self):
-        """Set default values after initialization"""
+        """Set default values after initialization and validate configuration"""
         if self.knowledge_sources is None:
             self.knowledge_sources = ["knowledge_base/"]
-        
+
         if self.system_prompt_template is None:
             self.system_prompt_template = self._default_system_prompt()
-        
+
         if self.scenario_prompt_template is None:
             self.scenario_prompt_template = self._default_scenario_prompt()
-        
+
         if self.user_query_template is None:
             self.user_query_template = self._default_user_query()
+
+        # Validate configuration
+        self._validate()
+
+    def _validate(self):
+        """Validate configuration parameters"""
+        # Validate num_scenarios
+        if self.num_scenarios <= 0:
+            raise ValueError(f"num_scenarios must be positive, got {self.num_scenarios}")
+        if self.num_scenarios > 1000:
+            import warnings
+            warnings.warn(f"num_scenarios is very high ({self.num_scenarios}). This may be expensive and time-consuming.")
+
+        # Validate temperature (OpenAI allows 0-2)
+        if not 0 <= self.temperature <= 2.0:
+            raise ValueError(f"temperature must be between 0 and 2.0, got {self.temperature}")
+
+        # Validate max_tokens
+        if self.max_tokens <= 0:
+            raise ValueError(f"max_tokens must be positive, got {self.max_tokens}")
+        if self.max_tokens > 16000:
+            raise ValueError(f"max_tokens exceeds reasonable limit, got {self.max_tokens}")
+
+        # Validate chunk parameters
+        if self.chunk_size <= 0:
+            raise ValueError(f"chunk_size must be positive, got {self.chunk_size}")
+        if self.chunk_overlap < 0:
+            raise ValueError(f"chunk_overlap cannot be negative, got {self.chunk_overlap}")
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError(f"chunk_overlap ({self.chunk_overlap}) must be less than chunk_size ({self.chunk_size})")
+
+        # Validate output format
+        if self.output_format.lower() not in ['json', 'jsonl']:
+            raise ValueError(f"output_format must be 'json' or 'jsonl', got '{self.output_format}' ")
+
+        # Validate knowledge type
+        valid_types = ['auto', 'pdf', 'markdown', 'text']
+        if self.knowledge_type not in valid_types:
+            raise ValueError(f"knowledge_type must be one of {valid_types}, got '{self.knowledge_type}'")
     
     def _default_system_prompt(self) -> str:
         """Default system prompt template"""
